@@ -23,7 +23,7 @@ namespace MissileScreen
         public static ConfigEntry<Vector2> hmdMissileScreenPosition;
         public static ConfigEntry<float> hmdMissileScreenScale;
         public static ConfigEntry<float> hmdMissileScreenTransparency;
-        
+        public static ConfigEntry<bool> useHMDAsBackup;
         
         public static ConfigEntry<float> globalFontScale;
 
@@ -56,7 +56,9 @@ namespace MissileScreen
         public static ConfigEntry<Color> pitchIndicatorOutlineColor;
         public static ConfigEntry<Color> pitchIndicatorColor;
 
-        public static ConfigEntry<bool> simpleHeadingIndicator;
+        public static ConfigEntry<bool>  simpleHeadingIndicator;
+        public static ConfigEntry<float> headingIndicatorOutlineThickness;
+        public static ConfigEntry<Color> headingIndicatorOutlineColor;
         public static ConfigEntry<Color> headingIndicatorColor;
         
         public static ConfigEntry<Color> missileNameColor;
@@ -198,6 +200,13 @@ namespace MissileScreen
                 
             };
             
+            useHMDAsBackup = config.Bind(
+                "UI Config - HMD",
+                "Use HMD Missile Screen as Backup",
+                true,
+                "Enables the HMD missile screen if the mod cannot find a suitable missile screen panel in the TacScreen"
+                );
+            
             // Colors
             
             missileNameColor = config.Bind(
@@ -240,6 +249,13 @@ namespace MissileScreen
                 "Pitch Indicator Color",
                 Color.green,
                 "The color of the pitch ladder in the missile screen. Requires aircraft reload to apply changes."
+                );
+
+            headingIndicatorColor = config.Bind(
+                "UI Config - Colors",
+                "Heading Indicator Color",
+                Color.white,
+                "The color of the heading tape in the missile screen. Requires aircraft reload to apply changes."
                 );
 
             
@@ -310,6 +326,20 @@ namespace MissileScreen
                 "The thickness of the outline of the pitch ladder in the missile screen. Requires aircraft reload to apply changes."
                 );
             
+            headingIndicatorOutlineColor = config.Bind(
+                "UI Config - Outlines",
+                "Heading Indicator Outline Color", 
+                Color.black,
+                "The outline color of the heading tape in the missile screen. Requires aircraft reload to apply changes."
+                );
+            headingIndicatorOutlineThickness = config.Bind(
+                "UI Config - Outlines",
+                "Heading Indicator Outline Thickness",
+                1f,
+                "The thickness of the outline of the heading tape in the missile screen. Requires aircraft reload to apply changes."
+                );
+
+            
             // Elements
             
             globalFontScale = config.Bind(
@@ -352,6 +382,13 @@ namespace MissileScreen
                 1f,
                 "Scales the width of the horizon line in the pitch ladder (Requires pitch ladder, which needs simple pitch indicator to be turned off). Requires aircraft reload to apply changes."
                 );
+            
+            simpleHeadingIndicator = config.Bind("UI Config - Elements - Pitch Indicator",
+                "Use Simple Heading Indicator",
+                false,
+                "Indicates the heading of the currently shown missile in a label displayed next to the velocity vector instead of a heading tape. Requires aircraft reload to apply changes."
+                );
+
 
             // Labels
             
@@ -415,6 +452,25 @@ namespace MissileScreen
             
             // Symbology
             
+            hideVelocityVector = config.Bind("UI Config - Declutter - Symbology",
+                "Hide Velocity Vector",
+                true,
+                "Hides the circular symbol that indicates where the currently shown missile is moving. Requires aircraft reload to apply changes."
+                );
+            
+            hideLockbox = config.Bind("UI Config - Declutter - Symbology",
+                "Hide Lockbox",
+                true,
+                "Hides the box that indicates the size and position of the currently shown missiles target. Requires aircraft reload to apply changes."
+                );
+            
+            hideLeadIndicator = config.Bind("UI Config - Declutter - Symbology",
+                "Hide Lead Indicator",
+                true,
+                "Hides the small dot that indicates how far the missile should lead to hit its target. Requires aircraft reload to apply changes."
+                );
+            
+            
             hideOrientationIndicator = config.Bind("UI Config - Declutter - Symbology",
                 "Hide Orientation Indicator",
                 true,
@@ -427,6 +483,14 @@ namespace MissileScreen
                 "Hides the pitch ladder of the currently shown missile. Requires aircraft reload to apply changes."
                 );
            
+               
+            hideHeadingIndicator = config.Bind("UI Config - Declutter - Symbology",
+                "Hide Heading Indicator",
+                false,
+                "Hides the heading tape of the currently shown missile. Requires aircraft reload to apply changes."
+                );
+
+            
             // Misc Config
             
            

@@ -144,6 +144,9 @@ namespace MissileScreen.Patches
 
             }
             
+            missileCam.cullingMask = FlightHud.i.aircraft.targetCam.cam.cullingMask;
+            
+            
             if (missileCam != null)
             {
 

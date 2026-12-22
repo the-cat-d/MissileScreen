@@ -1,10 +1,10 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using MissileScreen.Patches;
 using MissileScreen.UI;
 using System;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace MissileScreen
 {
@@ -22,7 +22,7 @@ namespace MissileScreen
     [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
     public class Plugin : BaseUnityPlugin
     {
-        public static new ManualLogSource logger;
+        public static ManualLogSource logger;
         private Harmony _harmony;
 
         private void Awake()
@@ -33,7 +33,7 @@ namespace MissileScreen
             logger = base.Logger;
             logger.LogInfo($"{PluginInfo.PLUGIN_GUID} is loading...");
 
-            logger.LogInfo($"Patching Harmony...");
+            logger.LogInfo("Patching Harmony...");
 
             _harmony = new Harmony(PluginInfo.PLUGIN_GUID);
             _harmony.PatchAll();
@@ -59,18 +59,47 @@ namespace MissileScreen
             logger.LogInfo($"{PluginInfo.PLUGIN_GUID} Loaded");
         }
 
-        // private void Update()
-        // {
-        //     if (ProfileManager.currentProfile != null && ProfileManager.currentProfile.missilePanel.gameObject.GetComponent<Image>() == null)
-        //     {
-        //         Plugin.logger.LogWarning(Time.timeSinceLevelLoad);
-        //         ProfileManager.currentProfile.missilePanel.gameObject.AddComponent<Image>(); 
-        //     }
-        // }
+        private const float _errorFrequency = 3;
+        private static int _errCount;
+        private static float _timeSinceErr = 0;
+        
+        private void Update()
+        {
+            if (!SceneSingleton<CombatHUD>.i) return;
+            Aircraft aircraft = SceneSingleton<CombatHUD>.i.aircraft;
+            if (!aircraft) return;
+            
+            try
+            {
+
+                MissileScreenUIPatching.Update();
+                        
+                _timeSinceErr = 0;
+                _errCount = 0;
+
+            } catch (Exception error)
+            {
+                _errCount += 1;
+                _timeSinceErr -= Time.deltaTime;
+
+                if (_timeSinceErr <= 0)
+                {
+
+                    string finalErrCount = _errCount > 1 ? "x" + _errCount : "";
+
+                    logger.LogError($"Missile Screen Update Failure {finalErrCount} ({aircraft.definition.name}): {error.Message}{error.StackTrace}");
+                            
+
+                    _timeSinceErr = _errorFrequency;
+                }
+
+            }
+
+        }
 
         private void OnDestroy()
         {
-            _harmony?.UnpatchSelf();
+            _harmony?.UnpatchSelf(); // why am i doing this
         }
     }
 }

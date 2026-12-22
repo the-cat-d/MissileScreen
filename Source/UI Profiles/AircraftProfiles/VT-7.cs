@@ -15,8 +15,8 @@ namespace MissileScreen.UI_Profiles.AircraftProfiles
                 replacePanelName = "frontProfile",
 
 
-                missilePanelRectSize = new(509, 333),
-                missilePanelRectPosition = new(313, 25),
+                missilePanelRectSize = new(500, 305),
+                missilePanelRectPosition = new(0, -50),
 
                 hideGameObjectNames = ["nozzleGauge"],
 

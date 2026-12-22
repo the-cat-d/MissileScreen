@@ -14,8 +14,8 @@ namespace MissileScreen.UI_Profiles.AircraftProfiles
         {
             ProfileManager.AddProfile(new Profile
             {
-                replacePanelName = "BasicFlightInstrument",
-                hideGameObjectNames = ["BasicFlightInstrument"],
+                replacePanelName = "MainRight",
+                hideGameObjectNames = ["MainRight"],
                 clearOldPanel = false,
 
                 lockboxMinSize = 42,

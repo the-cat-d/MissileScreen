@@ -32,10 +32,12 @@ namespace MissileScreen.UI
         public UIDraw.UIImage velocityVector;
         public UIDraw.UIImage orientationIndicator;
         public UIDraw.UIImage leadIcon;
-        public UIDraw.UIText pitchLabel;
 
+        public UIDraw.UIText pitchLabel;
         public RectTransform pitchIndicator;
-        public RectTransform yawIndicator;
+        
+        public UIDraw.UIText headingLabel;
+        public RectTransform headingIndicator;
         
         public GameObject lockBox;
         public readonly List<Image> lockboxCorners = [];
@@ -50,9 +52,15 @@ namespace MissileScreen.UI
         public Vector2 missilePanelSize;
 
         public bool useSimplePitchIndicator = true;
+        public bool useSimpleHeadingIndicator = true;
         
-        public int degreeIncrement = 10;
-        public List<UIDraw.UILadderRung> rungs = [];
+        public int yawDegreeIncrement = 10;
+        public List<UIDraw.UIRung> headingRungs = [];
+        
+        public int pitchDegreeIncrement = 10;
+        public List<UIDraw.UIRung> pitchRungs = [];
+
+        public bool backup = false;
         
         // Hides a specific game object from the TacScreen when the missile is active.
         public readonly List<GameObject>  hideGameObjects = new List<GameObject>();
@@ -91,14 +99,15 @@ namespace MissileScreen.UI
             
             velocityVector?.SetActive(active);
            
-            lockBox?.SetActive(active) ;
+            if (lockBox) lockBox.SetActive(active) ;
          
             leadIcon?.SetActive(active);
             
             if (pitchIndicator && pitchIndicator.gameObject) pitchIndicator.gameObject.SetActive(active);
-            if (yawIndicator && yawIndicator.gameObject) yawIndicator.gameObject.SetActive(active);
+            if (headingIndicator && headingIndicator.gameObject) headingIndicator.gameObject.SetActive(active);
             
-          
+            headingLabel?.SetActive(active);
+            
             missileIndex?.SetActive(active);
             
             missileSpeed?.SetActive(active);
@@ -263,8 +272,7 @@ namespace MissileScreen.UI
     
         public void UpdatePitchIndicator(Transform missileAngle)
         {
-          
-            
+            if (PluginConfig.hidePitchIndicator.Value) return;
             
             float pitch = Mathf.Asin(Mathf.Clamp(missileAngle.forward.y,-1,1)) * Mathf.Rad2Deg;
 
@@ -275,11 +283,11 @@ namespace MissileScreen.UI
             }
             else
             {
-                foreach (UIDraw.UILadderRung rung in rungs)
+                foreach (UIDraw.UIRung rung in pitchRungs)
                 {
                     if (!rung.GetGameObject())
                     {
-                        rungs.Remove(rung);
+                        pitchRungs.Remove(rung);
                         return;
                     }
                 
@@ -297,9 +305,48 @@ namespace MissileScreen.UI
             }
         }
         
+        public void UpdateHeadingIndicator(Transform missileAngle)
+        {
+            if (PluginConfig.hideHeadingIndicator.Value) return;
+            
+            float yaw = Mathf.Atan2(missileAngle.forward.x, missileAngle.forward.z) * Mathf.Rad2Deg;
+            
+         
+            if (useSimpleHeadingIndicator)
+            {
+                headingLabel?.SetText($"{Mathf.Floor(missileAngle.eulerAngles.y)}°");   
+   
+            }
+            else
+            {
+                foreach (UIDraw.UIRung rung in headingRungs)
+                {
+                    if (!rung.GetGameObject())
+                    {
+                        headingRungs.Remove(rung);
+                        return;
+                    }
+                
+                    float rel =  Mathf.DeltaAngle(yaw, rung.degree);
+                    
+                    bool isVisible = Mathf.Abs(rel) < 90;
+                    rung.SetActive(isVisible);
+                    if (!isVisible) continue;
+                
+                    float rungOffset = (Mathf.Tan(rel * Mathf.Deg2Rad) / Mathf.Tan((float)PluginConfig.cameraFOV.Value * Mathf.Deg2Rad * 0.5f)) * (missilePanelSize.y * 0.5f);
+                
+                    rung.SetPosition(new Vector2(rungOffset,0));
+               
+                }
+   
+            }
+            
+      
+        }
+
+        
         public void UpdateElementsColor()
         {
-            Plugin.logger.LogDebug(missileRange == null);
             missileName?.SetColor();
             missileTargetName?.SetColor();
             missileIndex?.SetColor();
@@ -311,26 +358,33 @@ namespace MissileScreen.UI
             orientationIndicator?.SetColor();
             leadIcon?.SetColor();
             velocityVector?.SetColor();
+            pitchLabel?.SetColor();
+            headingLabel?.SetColor();
             
 
             foreach (Image lockboxImage in lockboxCorners.Where(lockboxImage => lockboxImage))
             {
-                lockboxImage.color = PluginConfig.lockBoxColor.Value.WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                lockboxImage.color = PluginConfig.lockBoxColor.Value.WithAlpha((PluginConfig.hmdMissileScreen.Value | backup) ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
             }
 
-            foreach (UIDraw.UILadderRung rung in rungs)
+            foreach (UIDraw.UIRung rung in pitchRungs)
             {
                 rung.SetColor(PluginConfig.pitchIndicatorColor.Value);
             }
             
-            if (screenImage) screenImage.color = new(1, 1, 1, PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+            foreach (UIDraw.UIRung rung in headingRungs)
+            {
+                rung.SetColor(PluginConfig.headingIndicatorColor.Value);
+            }
+            
+            if (screenImage) screenImage.color = new(1, 1, 1, PluginConfig.hmdMissileScreen.Value | backup ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
             
         }
 
         public void Destroy()
         {
-            rungs.Clear();
-            Object.Destroy(missilePanel.gameObject);
+            pitchRungs.Clear();
+            if (missilePanel) Object.Destroy(missilePanel.gameObject);
             
         }
 

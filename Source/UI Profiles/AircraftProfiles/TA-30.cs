@@ -1,7 +1,4 @@
 ﻿using MissileScreen.UI;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace MissileScreen.UI_Profiles.AircraftProfiles
 {
@@ -13,10 +10,12 @@ namespace MissileScreen.UI_Profiles.AircraftProfiles
             {
 
                 replacePanelName = "frontProfile",
+                hideGameObjectNames = ["EngPanel"],
                 clearOldPanel = false,
 
-                missilePanelRectSize = new(500, 325),
-                missilePanelRectPosition = new(313, 23)
+                missilePanelRectSize = new(500, 305),
+                missilePanelRectPosition = new(0, -50),
+                fontSize = 45,
             }, nameof(Trainer));
         }
 

@@ -13,7 +13,7 @@ namespace MissileScreen.UI_Profiles.AircraftProfiles
             {
 
                 missilePanelRectSize = new(445, 184),
-                missilePanelRectPosition = new(284, 160)
+                missilePanelRectPosition = new(0, 100)
 
             }, nameof(EW1));
         }

@@ -67,9 +67,10 @@ namespace MissileScreen.UI
             }
         }
 
-        public static void InjectProfileUI(string aircraftName, GameObject mainInterface)
+        public static bool InjectProfileUI(string aircraftName, GameObject mainInterface,bool backup = false)
         {
-
+            
+  
             Profile profile = GetProfileFromName(aircraftName);
 
             //// Validation Checks \\\\
@@ -78,7 +79,20 @@ namespace MissileScreen.UI
             {
                 Plugin.logger.LogError($"Couldn't find Profile \"{aircraftName}\" ");
                
-                return; // If the default profile is somehow not returned, then exit
+                return false; // If the default profile is somehow not returned, then exit
+            }
+
+
+            
+
+            profile.weaponPanel = GameUtils.FindChildRecursive(mainInterface.transform,profile.replacePanelName);
+
+            if (profile.weaponPanel == null && (!PluginConfig.hmdMissileScreen.Value | !backup) )
+            { 
+                Plugin.logger.LogError($"Couldn't find Panel \"{aircraftName}\" ");
+                if (PluginConfig.useHMDAsBackup.Value) MissileScreenUIPatching.InitUI(SceneSingleton<FlightHud>.i.aircraft,SceneSingleton<FlightHud>.i.HMDCenter.gameObject,true);
+                return false; // If the plane doesn't have the panel, then exit
+
             }
 
 
@@ -88,24 +102,16 @@ namespace MissileScreen.UI
             {
                 Object.Destroy(foundPanelHUD.gameObject);
             }
-
-            profile.weaponPanel = GameUtils.FindChildRecursive(mainInterface.transform,profile.replacePanelName);
-
-            if (profile.weaponPanel == null && PluginConfig.hmdMissileScreen.Value == false)
-            { 
-                Plugin.logger.LogError($"Couldn't find Panel \"{aircraftName}\" ");
-                return; // If the plane doesn't have the panel, then exit
-
-            }
-
+            
             MissileScreenUIPatching.isPlaneCompatible = true;
+
 
 
             //// Missile Panel Creation \\\\
 
             // Missile Panel GameObject
 
-            if (PluginConfig.hmdMissileScreen.Value == false)
+            if (!PluginConfig.hmdMissileScreen.Value && !backup)
             {
                 // TacScreen Panel Creation
                 
@@ -215,7 +221,7 @@ namespace MissileScreen.UI
 
             profile.screenImage = profile.screen.AddComponent<RawImage>();
             profile.screenImage.texture = MissileScreenUIPatching.renderTexture;
-            profile.screenImage.color = new(1, 1, 1, PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+            profile.screenImage.color = new(1, 1, 1, (PluginConfig.hmdMissileScreen.Value | backup) ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
 
             // Icons \\
 
@@ -229,7 +235,9 @@ namespace MissileScreen.UI
                 imageScale: new(profile.velocityVectorIconScale, profile.velocityVectorIconScale),
                 createOutline: true,
                 outlineColor: PluginConfig.velocityVectorOutlineColor.Value,
-                outlineThickness: new(PluginConfig.velocityVectorOutlineThickness.Value, PluginConfig.velocityVectorOutlineThickness.Value)
+                outlineThickness: new(PluginConfig.velocityVectorOutlineThickness.Value, PluginConfig.velocityVectorOutlineThickness.Value),
+                hide: PluginConfig.hideVelocityVector.Value,
+                useTransparency: backup | PluginConfig.hmdMissileScreen.Value
             );
             
 
@@ -248,47 +256,58 @@ namespace MissileScreen.UI
                     imageScale: new Vector3(3, 1, 0),
                     createOutline: true,
                     outlineColor: PluginConfig.orientationIndicatorOutlineColor.Value,
-                    outlineThickness: new(PluginConfig.orientationIndicatorOutlineThickness.Value, PluginConfig.orientationIndicatorOutlineThickness.Value)
+                    outlineThickness: new(PluginConfig.orientationIndicatorOutlineThickness.Value, PluginConfig.orientationIndicatorOutlineThickness.Value),
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
                     );
             }
           
 
 
             // Lead Icon
-           
-            profile.leadIcon = new(
-                newName:"leadIcon",
-                uiParent:profile.missilePanel.transform,
-                sprite:PluginSprites.leadSprite,
-                imageColor:PluginConfig.leadIconColor.Value,
-                imageScale:new(profile.leadIconScale, profile.leadIconScale),
-                createOutline:true,
-                outlineColor:PluginConfig.leadIconOutlineColor.Value,
-                outlineThickness:new(PluginConfig.leadIconOutlineThickness.Value, PluginConfig.leadIconOutlineThickness.Value)
-            );
+
+            if (!PluginConfig.hideLeadIndicator.Value)
+            {
+                profile.leadIcon = new(
+                    newName:"leadIcon",
+                    uiParent:profile.missilePanel.transform,
+                    sprite:PluginSprites.leadSprite,
+                    imageColor:PluginConfig.leadIconColor.Value,
+                    imageScale:new(profile.leadIconScale, profile.leadIconScale),
+                    createOutline:true,
+                    outlineColor:PluginConfig.leadIconOutlineColor.Value,
+                    outlineThickness:new(PluginConfig.leadIconOutlineThickness.Value, PluginConfig.leadIconOutlineThickness.Value),
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
+                    );
+            }
 
 
             // Lockbox
 
-            profile.lockBox = new GameObject("lockBox", typeof(RectTransform), typeof(Outline))
+            
+
+            if (!PluginConfig.hideLockbox.Value)
             {
-                transform =
+                profile.lockBox = new GameObject("lockBox", typeof(RectTransform), typeof(Outline))
                 {
-                    parent = profile.missilePanel.transform,
-                    localPosition = Vector3.zero,
-                    localRotation = Quaternion.Euler(0, 0, 0),
-                    localScale = new Vector3(profile.leadIconScale, profile.leadIconScale, 0),
-                },
-            };
-            profile.lockBox.GetComponent<RectTransform>().sizeDelta = new(profile.lockboxMinSize, profile.lockboxMinSize);
+                    transform =
+                    {
+                        parent = profile.missilePanel.transform,
+                        localPosition = Vector3.zero,
+                        localRotation = Quaternion.Euler(0, 0, 0),
+                        localScale = new Vector3(profile.leadIconScale, profile.leadIconScale, 0),
+                    },
+                };
+                profile.lockBox.GetComponent<RectTransform>().sizeDelta = new(profile.lockboxMinSize, profile.lockboxMinSize);
 
+                
+                CreateLockBoxCorner(profile.lockBox.transform, new(profile.lockboxCornerScale, profile.lockboxCornerScale, 0), new(0, 1), new(0, 1),profile,backup);
+                CreateLockBoxCorner(profile.lockBox.transform, new(-profile.lockboxCornerScale, profile.lockboxCornerScale, 0), new(1, 1), new(0, 1),profile,backup);
 
-            CreateLockBoxCorner(profile.lockBox.transform, new(profile.lockboxCornerScale, profile.lockboxCornerScale, 0), new(0, 1), new(0, 1),profile);
-            CreateLockBoxCorner(profile.lockBox.transform, new(-profile.lockboxCornerScale, profile.lockboxCornerScale, 0), new(1, 1), new(0, 1),profile);
+                CreateLockBoxCorner(profile.lockBox.transform, new(-profile.lockboxCornerScale, -profile.lockboxCornerScale, 0), new(1, 0), new(0, 1),profile,backup);
+                CreateLockBoxCorner(profile.lockBox.transform, new(profile.lockboxCornerScale, -profile.lockboxCornerScale, 0), new(0, 0), new(0, 1),profile,backup);
 
-            CreateLockBoxCorner(profile.lockBox.transform, new(-profile.lockboxCornerScale, -profile.lockboxCornerScale, 0), new(1, 0), new(0, 1),profile);
-            CreateLockBoxCorner(profile.lockBox.transform, new(profile.lockboxCornerScale, -profile.lockboxCornerScale, 0), new(0, 0), new(0, 1),profile);
-
+            }
+            
             // Pitch Indicator
 
       
@@ -313,12 +332,13 @@ namespace MissileScreen.UI
                 {
                     // Pitch Label
                     profile.pitchLabel = new(
-                        "pitchLabel",
-                        profile.velocityVector.GetRectTransform(),
-                        "0°",PluginConfig.pitchIndicatorColor.Value,
-                        Mathf.RoundToInt((profile.fontSize * 1.5f) * PluginConfig.globalFontScale.Value),
-                        PluginConfig.pitchIndicatorOutlineThickness.Value,
-                        PluginConfig.pitchIndicatorOutlineColor.Value
+                        newName: "pitchLabel",
+                        uiParent: profile.velocityVector.GetRectTransform(),
+                        text: "0°",PluginConfig.pitchIndicatorColor.Value,
+                        fontSize: Mathf.RoundToInt((profile.fontSize * 1.5f) * PluginConfig.globalFontScale.Value),
+                        outlineThickness: PluginConfig.pitchIndicatorOutlineThickness.Value,
+                        outlineColor: PluginConfig.pitchIndicatorOutlineColor.Value,
+                        useTransparency: backup | PluginConfig.hmdMissileScreen.Value
                         );
                     profile.pitchLabel.SetAnchorPivot(new(0.5f,1.4f),new(0.5f,1.4f),new(0.5f,1));
                 }
@@ -326,41 +346,107 @@ namespace MissileScreen.UI
                 {
                     // Pitch ladder
                     
-                    for (int i = 0; i < 180 / profile.degreeIncrement ; i++)
+                    for (int i = 0; i < 180 / profile.pitchDegreeIncrement ; i++)
                     {
-                        int degree = (i * profile.degreeIncrement) ;
+                        int degree = (i * profile.pitchDegreeIncrement) ;
                         int signedDegree = degree - 90;
                
                         if (signedDegree != 0 && PluginConfig.onlyShowHorizon.Value) continue;                    
 
-                        UIDraw.UILadderRung pitchLadderRung = new UIDraw.UILadderRung(
-                            signedDegree,
-                            signedDegree.ToString(),
-                            profile.pitchIndicator,
-                            $"{signedDegree}°",
-                            PluginConfig.pitchIndicatorColor.Value,
-                            Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value));
+                   
+                        
+                        UIDraw.UIRung pitchLadderRung = new (
+                            degree: signedDegree,
+                            newName: signedDegree.ToString(),
+                            uiParent: profile.pitchIndicator,
+                            text: $"{signedDegree}°",
+                            textColor: PluginConfig.pitchIndicatorColor.Value,
+                            fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                            outlineThickness: PluginConfig.pitchIndicatorOutlineThickness.Value,
+                            outlineColor: PluginConfig.pitchIndicatorOutlineColor.Value,
+                            useTransparency: backup | PluginConfig.hmdMissileScreen.Value
+                            );
                         pitchLadderRung.SetAnchorPivot(new (0.5f,0.5f),new (0.5f,0.5f),new (0.5f,0.5f));
 
 
                         if (signedDegree == 0)
                         {
                             pitchLadderRung.SetText("");
-                            pitchLadderRung.GetGameObject().AddComponent<Image>().color = PluginConfig.pitchIndicatorColor.Value;
+                            pitchLadderRung.GetGameObject().AddComponent<Image>().color = PluginConfig.pitchIndicatorColor.Value.WithAlpha((PluginConfig.hmdMissileScreen.Value | backup) ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
                             pitchLadderRung.GetRectTransform().sizeDelta = new(40 * PluginConfig.horizonLineWidthScale.Value, 3);
                         }
                     
-                        profile.rungs.Add(pitchLadderRung);
+                        profile.pitchRungs.Add(pitchLadderRung);
                     }
                 }
 
                 profile.useSimplePitchIndicator = PluginConfig.simplePitchIndicator.Value;
             }
             
-            // TODO: Yaw Indicator 
+            
+            // Heading Indicator
+
             if (!PluginConfig.hideHeadingIndicator.Value)
             {
+                GameObject headingIndicator = new GameObject("headingIndicator")
+                {
+                    transform =
+                    {
+                        localScale = Vector3.one,
+                        localEulerAngles =  Vector3.zero,
+                        localPosition =  Vector3.zero,
+                    }
+                };
+                profile.headingIndicator = headingIndicator.AddComponent<RectTransform>();
                 
+                
+                headingIndicator.transform.SetParent(profile.missilePanel,false);
+                headingIndicator.AddComponent<Image>();
+                headingIndicator.AddComponent<Mask>().showMaskGraphic = false;
+                
+                profile.headingIndicator.sizeDelta = new(200,40);
+                profile.headingIndicator.anchorMin = new Vector2(0.5f, 0.11f);
+                profile.headingIndicator.anchorMax = new Vector2(0.5f, 0.11f);
+
+                if (PluginConfig.simpleHeadingIndicator.Value)
+                {
+                    // Heading Label
+                    profile.headingLabel = new(
+                        newName:"headingLabel",
+                        uiParent: profile.missilePanel.transform,
+                        text:"0°",
+                        textColor: PluginConfig.headingIndicatorColor.Value,
+                        fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                        outlineThickness: PluginConfig.headingIndicatorOutlineThickness.Value,
+                        outlineColor: PluginConfig.headingIndicatorOutlineColor.Value,
+                        useTransparency: backup | PluginConfig.hmdMissileScreen.Value
+                        );
+                    
+                        profile.headingLabel.SetAnchorPivot(new Vector2(0.5f, 0.11f),new Vector2(0.5f, 0.11f),new Vector2(0.5f, 0.5f));
+                    
+                }
+                else
+                {
+                    // Heading Tape
+                    for (int degree = 0; degree < 360; degree += profile.yawDegreeIncrement)
+                    {
+                        UIDraw.UIRung rung = new (
+                            degree: degree,
+                            newName: degree.ToString(),
+                            uiParent: headingIndicator.transform,
+                            text: $"{degree / 10}°",
+                            textColor: PluginConfig.headingIndicatorColor.Value,
+                            fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                            outlineThickness: PluginConfig.headingIndicatorOutlineThickness.Value,
+                            outlineColor: PluginConfig.headingIndicatorOutlineColor.Value,
+                            useTransparency: backup | PluginConfig.hmdMissileScreen.Value
+                            );
+                        profile.headingRungs.Add(rung);
+                    }
+                }
+
+
+                profile.useSimpleHeadingIndicator = PluginConfig.simpleHeadingIndicator.Value;
             }
             
             // Labels \\
@@ -377,7 +463,8 @@ namespace MissileScreen.UI
                     text: "No Missile",
                     fontSize: Mathf.RoundToInt(profile.fontSize * PluginConfig.globalFontScale.Value),
                     textColor: PluginConfig.missileNameColor.Value,
-                    alignElement: false
+                    alignElement: false,
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
 
                     );
 
@@ -407,8 +494,9 @@ namespace MissileScreen.UI
                    uiParent:profile.missilePanel,
                    text:"0/0",
                    fontSize:Mathf.RoundToInt((profile.fontSize / 1.3f) * PluginConfig.globalFontScale.Value), 
-                   textColor:Color.white
-
+                   textColor:Color.white,
+                   useTransparency: backup | PluginConfig.hmdMissileScreen.Value
+                   
                    );
             
                profile.missileIndex.SetAnchorPivot(
@@ -423,8 +511,6 @@ namespace MissileScreen.UI
            }
 
 
-           
-
            // Missile Target 
             
             if (!PluginConfig.hideTargetName.Value)
@@ -437,11 +523,13 @@ namespace MissileScreen.UI
                     text: "No Target",
                     fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
                     textColor: Color.white,
-                
-                    alignElement: false
+                    alignElement: false,
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
 
                     );
 
+                
+                
                 profile.missileTargetName.SetAnchorPivot(
                     new(1, 1),
                     new(1, 1),
@@ -464,7 +552,8 @@ namespace MissileScreen.UI
                     position: new(-5, -5),
                     uiParent: profile.missilePanel,
                     text: "SPD ---",
-                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value)
+                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
                
                     );
                 
@@ -485,7 +574,8 @@ namespace MissileScreen.UI
                     position: new(-5, -5),
                     uiParent: profile.missilePanel,
                     text: "ToF ---",
-                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value)
+                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
                
                     );
                 
@@ -496,9 +586,7 @@ namespace MissileScreen.UI
                     );
             } 
 
-
             
-
             // Missile Altitude
 
             if (!PluginConfig.hideMissileAltitude.Value)
@@ -509,7 +597,8 @@ namespace MissileScreen.UI
                     position: new(-5, -5),
                     uiParent: profile.missilePanel,
                     text: "ALT ---",
-                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value)
+                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
 
                     );
 
@@ -533,7 +622,8 @@ namespace MissileScreen.UI
                     position: new(-5, -5),
                     uiParent: profile.missilePanel,
                     text: "RNG ---",
-                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value)
+                    fontSize: Mathf.RoundToInt((profile.fontSize / 1.5f) * PluginConfig.globalFontScale.Value),
+                    useTransparency: backup | PluginConfig.hmdMissileScreen.Value
 
                     );
 
@@ -564,14 +654,16 @@ namespace MissileScreen.UI
 
             
             currentProfile = profile;
+            Plugin.logger.LogInfo(currentProfile);
 
+            return true;
         }
        
         
     
 
 
-        private static void CreateLockBoxCorner(Transform parent, Vector3 Scale, Vector2 anchor, Vector2 pivot, Profile profile)
+        private static void CreateLockBoxCorner(Transform parent, Vector3 Scale, Vector2 anchor, Vector2 pivot, Profile profile,bool backup)
         {
             GameObject lockCorner = new()
             {
@@ -587,7 +679,7 @@ namespace MissileScreen.UI
 
             Image lockboxImage =  lockCorner.AddComponent<Image>();
             lockboxImage.sprite = PluginSprites.lockCornerSprite;
-            lockboxImage.color = PluginConfig.lockBoxColor.Value.WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+            lockboxImage.color = PluginConfig.lockBoxColor.Value.WithAlpha((PluginConfig.hmdMissileScreen.Value | backup) ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
             RectTransform cornerTLRect = lockCorner.GetComponent<RectTransform>();
             cornerTLRect.anchorMin = anchor;
             cornerTLRect.anchorMax = anchor;

@@ -15,12 +15,15 @@ namespace MissileScreen.Source
             protected GameObject gameObject;
             protected RectTransform rectTransform;
             protected Image imageComponent;
-            private string _name;
-
+            protected string _name;
+            protected bool useTransparency = false;
+            
+            
             protected UIElement(
                 
                 string newName,
-                Transform uiParent = null
+                Transform uiParent = null,
+                bool useTransparency = false
 
                 )
             {
@@ -43,6 +46,7 @@ namespace MissileScreen.Source
                 rectTransform = gameObject.AddComponent<RectTransform>();
                 
                 _name = newName;
+                this.useTransparency = useTransparency;
 
             }
 
@@ -58,13 +62,14 @@ namespace MissileScreen.Source
 
             public virtual void SetColor(Color? color = null)
             {
-                imageComponent.color = (color ?? imageComponent.color).WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                
+                imageComponent.color = (color ?? imageComponent.color).WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
             }
 
             public void SetActive(bool active)
             {
                
-                if (gameObject == null) return;
+                if (!gameObject) return;
                 gameObject.SetActive(active);
             }
 
@@ -92,11 +97,13 @@ namespace MissileScreen.Source
                 int fontSize = 24,
                 TextAlignmentOptions fontAlignment = TextAlignmentOptions.Left,
                 Color? textColor = null,
+                bool useTransparency = false,
+                
 
                 bool alignElement = true
-                ) : base(newName, uiParent)
+                ) : base(newName, uiParent, useTransparency)
             {
-                float backgroundOpacity = 0.8f * PluginConfig.hmdMissileScreenTransparency.Value;
+                float backgroundOpacity = 0.8f * (useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
                 
                 imageComponent = gameObject.AddComponent<Image>();
                 
@@ -117,7 +124,7 @@ namespace MissileScreen.Source
                 textComp.font = GetDefaultFont();
                 textComp.fontSize = fontSize;
                 textComp.fontStyle = FontStyles.Normal;
-                textComp.color = (textColor ?? Color.white).WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                textComp.color = (textColor ?? Color.white).WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
 
                 textComp.alignment = fontAlignment;
                 textComp.text = text;
@@ -166,14 +173,14 @@ namespace MissileScreen.Source
             {
                 if (!_textComponent) return;
                 UpdateBackgroundTransparency();
-                _textComponent.color = (color ?? _textComponent.color).WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                _textComponent.color = (color ?? _textComponent.color).WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
 
             }
 
             private void UpdateBackgroundTransparency()
             {
-                
-                imageComponent.color = new Color(0,0,0,0.8f * (PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1));
+                Plugin.logger.LogInfo($"{_name} : {useTransparency}");
+                imageComponent.color = new Color(0,0,0,0.8f * (useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1));
             }
              
             public void SetFontSize(int size) // Unused
@@ -207,9 +214,10 @@ namespace MissileScreen.Source
                 Color? textColor = null,
                 int fontSize = 24,
                 float outlineThickness = 1,
-                Color? outlineColor = null
+                Color? outlineColor = null,
+                bool useTransparency = false
                 
-                ) : base(newName, uiParent)
+                ) : base(newName, uiParent, useTransparency)
             {
                 
                 
@@ -229,7 +237,7 @@ namespace MissileScreen.Source
                 textComp.font = GetDefaultFont();
                 textComp.fontSize = fontSize;
                 textComp.fontStyle = FontStyles.Normal;
-                textComp.color = (textColor ?? Color.white).WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                textComp.color = (textColor ?? Color.white).WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
                 
                 textComp.fontMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth,outlineThickness / 5f);
                 textComp.fontMaterial.SetColor(ShaderUtilities.ID_OutlineColor,outlineColor ?? Color.black);
@@ -273,7 +281,7 @@ namespace MissileScreen.Source
             public override void SetColor(Color? color = null)
             {
                 if (!_textComponent) return;
-                _textComponent.color = (color ?? _textComponent.color).WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                _textComponent.color = (color ?? _textComponent.color).WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
 
             }
 
@@ -298,7 +306,7 @@ namespace MissileScreen.Source
 
         }
         
-        public class UILadderRung(float degree, string newName, Transform uiParent = null, string text = "", Color? textColor = null, int fontSize = 24) : UIText(newName, uiParent, text, textColor, fontSize, PluginConfig.pitchIndicatorOutlineThickness.Value, PluginConfig.pitchIndicatorOutlineColor.Value)
+        public class UIRung(float degree, string newName, Transform uiParent, string text, Color textColor , int fontSize, float outlineThickness, Color outlineColor, bool useTransparency) : UIText(newName, uiParent, text, textColor, fontSize, outlineThickness, outlineColor,useTransparency)
         { 
             public readonly float degree = degree;
 
@@ -316,9 +324,11 @@ namespace MissileScreen.Source
                 Vector2? imageScale,
                 Color? outlineColor,
                 Vector2? outlineThickness,
-                bool createOutline = false
+                bool createOutline = false,
+                bool hide = false,
+                bool useTransparency = false
 
-                ) : base(newName, uiParent)
+                ) : base(newName, uiParent, useTransparency)
             {
                 _iconComponent = gameObject.AddComponent<Image>();
                 _iconComponent.transform.parent = uiParent;
@@ -328,8 +338,8 @@ namespace MissileScreen.Source
 
 
                 _iconComponent.sprite = sprite;
-                _iconComponent.color = imageColor.WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
-
+                _iconComponent.color = imageColor.WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                if (hide) _iconComponent.color = _iconComponent.color with { a = 0 };
                 if (!createOutline) return;
 
                 Outline imageOutline = gameObject.AddComponent<Outline>();
@@ -341,7 +351,7 @@ namespace MissileScreen.Source
 
             public override void SetColor(Color? newColor = null)
             {
-                _iconComponent.color = (newColor ?? _iconComponent.color).WithAlpha(PluginConfig.hmdMissileScreen.Value ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
+                _iconComponent.color = (newColor ?? _iconComponent.color).WithAlpha(useTransparency ? PluginConfig.hmdMissileScreenTransparency.Value : 1);
             }
         }
 

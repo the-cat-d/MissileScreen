@@ -11,11 +11,11 @@ namespace MissileScreen.UI_Profiles.AircraftProfiles
             ProfileManager.AddProfile(new Profile
             {
 
-                replacePanelName = "SystemStatus",
+                replacePanelName = "frontProfile",
                 clearOldPanel = false,
 
-                missilePanelRectSize = new(384, 250),
-                missilePanelRectPosition = new(312, 24),
+                missilePanelRectSize = new(500, 305),
+                missilePanelRectPosition = new(0, -50),
                 missilePanelRectRotation = Quaternion.identity
             }, "CAS1");
         }
