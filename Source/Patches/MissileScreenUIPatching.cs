@@ -344,9 +344,7 @@ namespace MissileScreen.Patches
                 
                
                 // Create Missile Screen UI 
-                
-                Plugin.logger.LogDebug(mainInstance.name);
-                
+            
                 
                 bool injectionSuccessful = ProfileManager.InjectProfileUI(useDefault ? "" : aircraft.definition.name, mainInstance,useDefault);
 
@@ -363,8 +361,7 @@ namespace MissileScreen.Patches
                 
                 if (ProfileManager.currentProfile != null) ProfileManager.currentProfile.NoMissileDisplay();
                 
-                Plugin.logger.LogDebug(ProfileManager.currentProfile.screen);
-                
+            
                 Plugin.logger.LogDebug("Loaded TacScreen");
 
             }
